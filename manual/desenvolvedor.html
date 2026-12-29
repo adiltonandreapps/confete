@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Guia do desenvolvedor | Confete</title>
+<link rel="icon" type="image/svg+xml" href="../icones/icone.svg">
+<link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
+<link rel="stylesheet" href="manual.css">
+<style>.topo{background:linear-gradient(135deg,#1E1038,#3B0764 55%,#6D28D9)} .passo>h2 .num{background:#4C1D95}</style>
+</head>
+<body>
+<header class="topo"><div class="dentro">
+  <div class="topo-linha"><a class="marca-guia" href="../"><img src="../icones/icone.svg" alt=""> Confete</a><a class="voltar" href="../"><i class="fa-solid fa-arrow-left"></i> Voltar ao app</a></div>
+  <span class="selo"><i class="fa-solid fa-shield-halved"></i> Só para o desenvolvedor</span>
+  <h1>Guia do desenvolvedor</h1>
+  <p>Clientes no painel único, publicação com dois cliques, robô dos stories, Google Cloud, app da Meta e problemas comuns.</p>
+</div></header>
+<main>
+  <nav class="indice">
+    <h2>Neste guia</h2>
+    <ol>
+      <li><a href="#clientes">Clientes e pagamentos</a></li>
+      <li><a href="#empresas">Empresas e robô</a></li>
+      <li><a href="#publicar">Publicar uma atualização</a></li>
+      <li><a href="#contas">Onde fica cada coisa</a></li>
+      <li><a href="#cloud">Google Cloud</a></li>
+      <li><a href="#meta">App da Meta (Instagram)</a></li>
+      <li><a href="#problemas">Problemas comuns</a></li>
+    </ol>
+  </nav>
+
+  <section class="passo" id="clientes">
+    <h2><span class="num">1</span> Clientes e pagamentos</h2>
+    <div class="par">
+      <div>
+        <p>Tudo fica no <b>painel único</b>, junto com os outros apps: <code>https://adiltonandreapps.github.io/painel/</code></p>
+        <p>Atalhos dentro do Confete: o <b>escudinho</b> (só nas suas contas) ou <b>5 toques no logotipo</b>.</p>
+        <ul class="acoes">
+          <li><b>Teste grátis</b>: o cliente começa sozinho e aparece no painel.</li>
+          <li><b>Pedido de assinatura</b>: chega no painel e por e-mail. Abra o cliente e toque em <b>Liberar</b>.</li>
+          <li><b>Novo cliente</b>: gera um código de ativação para você enviar.</li>
+          <li><b>Pagamento</b>: soma o prazo ao que falta e guarda no histórico.</li>
+          <li><b>Suspender / Reativar</b>: vale para todas as empresas daquele cliente.</li>
+          <li><b>Limite de empresas</b>: quantas empresas a conta pode cadastrar. 0 é sem limite.</li>
+        </ul>
+        <div class="caixa dica"><i class="fa-solid fa-circle-info"></i><div>Vencido ou suspenso, o cliente vê tudo, mas não cadastra, não faz cartão e não envia. A mudança chega ao app na próxima abertura ou em <b>Conferir agora</b>.</div></div>
+        <div class="caixa ok"><i class="fa-solid fa-box-archive"></i><div>Os clientes da lista antiga ("Licenças (privado)") passam sozinhos para o cadastro novo. A planilha antiga não é apagada.</div></div></div>
+      <figure class="tela"><img src="img/dev-01-escudo.png" alt="O escudinho aparece só nas suas contas"><figcaption>O escudinho aparece só nas suas contas</figcaption></figure>
+    </div>
+  </section>
+
+  <section class="passo" id="empresas">
+    <h2><span class="num">2</span> Empresas e robô</h2>
+    <div class="par inv">
+      <figure class="tela"><img src="img/dev-02-empresas.png" alt="Empresas e robô"><figcaption>Empresas e robô</figcaption></figure>
+      <div>
+        <p>Abra pelo painel único, no atalho <b>Empresas e robô dos stories</b>, ou em <code>https://adiltonandreapps.github.io/confete/#dev</code>.</p>
+        <ul class="acoes">
+          <li><b>Empresas</b>: nome, cidade, dono, quantidade de aniversariantes e último acesso. Nenhum dado das pessoas.</li>
+          <li><b>Robô dos stories</b>: situação do robô, dados do app da Meta e empresas com stories ligados.</li>
+        </ul></div>
+    </div>
+  </section>
+
+  <section class="passo" id="publicar">
+    <h2><span class="num">3</span> Publicar uma atualização</h2>
+    <ol class="acoes">
+      <li>Abra a pasta <code>C:\Projetos\aniversariantes</code>.</li>
+      <li>Dê dois cliques em <b>PUBLICAR</b>.</li>
+      <li>Espere aparecer <b>Pronto!</b>. O app dos clientes se atualiza na próxima abertura.</li>
+    </ol>
+    <p>Ele testa tudo, atualiza o servidor, guarda o código no repositório privado <code>confete-codigo</code> e envia as telas para o público <code>confete</code>. Se um teste falhar, nada é publicado.</p>
+    <div class="caixa atencao"><i class="fa-solid fa-building-columns"></i><div>A versão separada da Câmara (Apps Script) continua no <code>publicar.ps1</code>, que agora só atualiza essa versão.</div></div>
+  </section>
+
+  <section class="passo" id="contas">
+    <h2><span class="num">4</span> Onde fica cada coisa</h2>
+    <table class="tabela">
+      <tr><th>O quê</th><th>Onde</th></tr>
+      <tr><td><b>App</b></td><td><code>https://adiltonandreapps.github.io/confete/</code></td></tr>
+      <tr><td><b>Código</b></td><td>GitHub <code>adiltonandreapps/confete-codigo</code> (privado)</td></tr>
+      <tr><td><b>Clientes e pagamentos</b></td><td>Planilha do robô, na conta do desenvolvedor: abas Clientes, Pagamentos e Ajustes</td></tr>
+      <tr><td><b>Servidor e robô</b></td><td>Apps Script "Aniversariantes - Robo dos stories", na mesma conta</td></tr>
+      <tr><td><b>Dados de cada empresa</b></td><td>Google Drive do cliente. Você não acessa</td></tr>
+      <tr><td><b>Configuração do site</b></td><td><code>docs\config-loja.js</code>. A atualização mantém os seus valores</td></tr>
+    </table>
+    <p>As planilhas e pastas continuam com o nome "Aniversariantes", para nada se perder.</p>
+  </section>
+
+  <section class="passo" id="cloud">
+    <h2><span class="num">5</span> Google Cloud (já configurado)</h2>
+    <p>Projeto <b>Aniversariantes</b>, em <code>console.cloud.google.com</code>. Só é preciso mexer se o endereço do app mudar.</p>
+    <ul class="acoes">
+      <li><b>APIs ativas</b>: Drive, Sheets e Picker.</li>
+      <li><b>Tela de consentimento</b>: tipo Externo, em produção, com página inicial <code>https://adiltonandreapps.github.io/confete/</code> e privacidade <code>https://adiltonandreapps.github.io/confete/privacidade.html</code>.</li>
+      <li><b>ID do cliente</b>: Aplicativo da Web, origem <code>https://adiltonandreapps.github.io</code>.</li>
+      <li><b>Chave de API</b>: restrita ao site <code>https://adiltonandreapps.github.io/*</code>.</li>
+    </ul>
+  </section>
+
+  <section class="passo" id="meta">
+    <h2><span class="num">6</span> Criar o app na Meta (para o Instagram)</h2>
+    <p>Para as empresas conectarem o Instagram, o robô precisa de um app seu na Meta. Os apps novos da Meta usam o <b>login unificado ("Unified login")</b>. Os nomes dos menus podem mudar um pouco; procure pelos termos entre aspas.</p>
+    <h3>1. Portfólio empresarial</h3>
+    <ol class="acoes">
+      <li>Entre em <b>business.facebook.com</b> com o seu Facebook e crie um <b>portfólio empresarial</b> (ex.: "Adilton Andre Apps"), se ainda não tiver.</li>
+    </ol>
+    <h3>2. Criar o app</h3>
+    <ol class="acoes">
+      <li>Entre em <b>developers.facebook.com</b> › <b>Meus apps</b> › <b>Criar app</b>.</li>
+      <li>Nome: <b>Confete</b>. E-mail de contato: o seu.</li>
+      <li>Caso de uso: <b>"Gerenciar mensagens e conteúdo no Instagram"</b> ("Manage messaging &amp; content on Instagram").</li>
+      <li>Vincule o app ao seu <b>portfólio empresarial</b>. Sem isso, a opção de login unificado não aparece.</li>
+    </ol>
+    <h3>3. Configurar o login unificado</h3>
+    <ol class="acoes">
+      <li>No painel do app: <b>Casos de uso</b> › <b>Manage messaging &amp; content on Instagram</b> › <b>Personalizar</b> › <b>"API setup with Unified login"</b>.</li>
+      <li>Em <b>Configure your app</b>, clique em <b>Create new configuration</b>.</li>
+      <li>Em <b>Edit permissions</b>, deixe <b>instagram_basic</b> e <b>instagram_content_publish</b> (a Meta inclui <i>instagram_manage_messages</i> como obrigatória; o robô não usa). Desmarque o que for opcional, como anúncios e comentários.</li>
+      <li>Se houver a opção de <b>validade do token</b>, escolha <b>"Nunca expira"</b>. Se escolher outra, o robô avisa a empresa por e-mail antes de vencer.</li>
+      <li>Clique em <b>Use this configuration</b>. Em <b>Redirect URL</b>, cole o <b>endereço do robô</b> (copie em Empresas e robô › Robô dos stories) e salve.</li>
+      <li>Copie o <b>ID da configuração</b> (config_id). Ele aparece na configuração e dentro do "Login URL", depois de <code>config_id=</code>.</li>
+      <li>Se a Meta pedir <b>Webhooks</b>, use o mesmo endereço do robô como <i>Callback URL</i> e <code>aniversariantes</code> como <i>Verify token</i>. O robô responde à verificação.</li>
+    </ol>
+    <h3>4. Colar os dados no robô</h3>
+    <div class="par">
+      <div>
+        <ol class="acoes">
+          <li>No painel do app da Meta: <b>Configurações do app</b> › <b>Básico</b>. Copie o <b>ID do app</b> e a <b>Chave secreta do app</b> (clique em "Mostrar").</li>
+          <li>Em <b>Configurações do app › Básico</b>, preencha também a <b>URL da Política de Privacidade</b> (<code>https://adiltonandreapps.github.io/confete/privacidade.html</code>) e as <b>instruções de exclusão de dados</b> (<code>…/privacidade.html#exclusao</code>).</li>
+          <li>No Confete: <b>Empresas e robô</b> › aba <b>Robô dos stories</b>. Cole o <b>ID do app</b>, o <b>ID da configuração</b> e a <b>chave secreta</b>, e toque em <b>Salvar dados da Meta</b>.</li>
+          <li>Deve aparecer <span class="btn-ex verde">app da Meta configurado</span>. A chave secreta fica só no robô e nunca vai para o GitHub.</li>
+        </ol>
+      </div>
+      <figure class="tela recorte"><img src="img/st-dev-robo.png" alt="Robô dos stories no painel do desenvolvedor"><figcaption>Aba Robô dos stories</figcaption></figure>
+    </div>
+    <h3>5. Testar com uma conta (antes da aprovação)</h3>
+    <ol class="acoes">
+      <li>Enquanto o app não for aprovado, só funcionam contas com função no app. Em <b>API setup with Unified login</b> › <b>Generate access tokens</b>, adicione a conta do Instagram como <b>Instagram Tester</b>.</li>
+      <li>Aceite o convite no Instagram <b>pelo navegador</b>: <i>Configurações › Permissões do site › Apps e sites › Convites de testador</i>.</li>
+      <li>No Confete, numa empresa de teste: <i>Ajustes › Redes sociais › Conectar o Instagram da empresa</i>, ligue os stories e toque em <b>Publicar os de hoje agora</b> (com um aniversariante de hoje). Confira o story no Instagram.</li>
+    </ol>
+    <h3>6. Pedir a aprovação (Análise do app)</h3>
+    <ol class="acoes">
+      <li>Faça a <b>verificação da empresa</b> no portfólio empresarial (documento/CNPJ ou MEI).</li>
+      <li>Em <b>Análise do app</b> › <b>Permissões e recursos</b>, peça <b>Acesso avançado</b> para <b>instagram_basic</b> e <b>instagram_content_publish</b>.</li>
+      <li>Para cada permissão, explique o uso e envie um <b>vídeo curto</b> da tela: conectar o Instagram no app, ligar os stories e o story publicado. Texto sugerido:<br>
+        <i>"Confete is a birthday app for companies' HR teams. The company connects its own Instagram professional account. We use instagram_basic to show which account is connected and instagram_content_publish to publish, at the time chosen by the company, a story with the birthday card of each employee whose birthday is that day. We do not read messages, comments or followers."</i></li>
+      <li>Depois de aprovado, mude o app para o modo <b>Ativo (Live)</b>. A partir daí, qualquer empresa com assinatura conecta o Instagram sozinha.</li>
+    </ol>
+    <div class="caixa atencao"><i class="fa-solid fa-triangle-exclamation"></i><div>A análise da Meta costuma levar alguns dias e pode pedir ajustes. Enquanto isso, o <b>status do WhatsApp</b> automático já funciona para todos, porque não depende da Meta.</div></div>
+  </section>
+
+  <section class="passo" id="problemas">
+    <h2><span class="num">7</span> Problemas comuns</h2>
+    <table class="tabela problemas">
+      <tr><th>O que aparece</th><th>O que fazer</th></tr>
+      <tr><td>GitHub Pages mostra 404</td><td>No repositório <code>confete</code>: <i>Settings › Pages › main / (root) › Save</i>. Espere 2 minutos.</td></tr>
+      <tr><td>clasp: "Apps Script API not enabled"</td><td>Ative em <b>script.google.com/home/usersettings</b> e publique de novo.</td></tr>
+      <tr><td>Cliente não entra com o Google ("acesso bloqueado")</td><td>Confira se a tela de consentimento está <b>Em produção</b>.</td></tr>
+      <tr><td>O painel não carrega o Confete</td><td>Publique o Confete e toque em atualizar no painel.</td></tr>
+      <tr><td>Cliente pagou e continua bloqueado</td><td>Confira no painel se o e-mail é o da conta Google dele. No app, ele toca em <b>Conferir agora</b>.</td></tr>
+      <tr><td>Cliente esqueceu o PIN</td><td>Na tela do PIN: <b>Esqueci o PIN</b>. Ou o administrador toca em <b>Pedir PIN novo</b>.</td></tr>
+      <tr><td>Envio pela API do WhatsApp falha</td><td>Na Evolution API, libere <code>https://adiltonandreapps.github.io</code> (CORS). Os botões manuais continuam funcionando.</td></tr>
+      <tr><td>Stories com etiqueta "erro"</td><td>Toque na etiqueta para ver o motivo. Acesso expirado: <b>Trocar conta / reconectar</b>.</td></tr>
+      <tr><td>"Conectar Instagram" não aparece</td><td>Faltam os dados da Meta no robô (capítulo 6).</td></tr>
+    </table>
+  </section>
+</main>
+<footer class="rodape"><div class="dentro">Confete · Guia do desenvolvedor · Adilton Andre</div></footer>
+</body>
+</html>
