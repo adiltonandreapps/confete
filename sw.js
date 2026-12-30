@@ -1,4 +1,4 @@
-/* Service worker do Confete (versão online) – versão 202612291829
+/* Service worker do Confete (versão online) – versão 202612301526
  * Guarda só a "casca" do app para abrir rápido. Dados do Google nunca são guardados aqui. */
 const CACHE = 'confete-__VERSAO__';
 const CASCA = ['./', './index.html', './config-loja.js', './manifest.json', './icones/icone-192.png', './icones/icone-512.png', './icones/icone.svg'];

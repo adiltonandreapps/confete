@@ -423,6 +423,11 @@ body.modo-entrada main { max-width: none; padding: 0; }
 /* Marca no topo do app */
 .topo h1 .ico-marca { width: 26px; height: 26px; border-radius: 7px; vertical-align: -5px; margin-right: 4px; box-shadow: 0 2px 8px rgba(0,0,0,.2); }
 .vazio .btn i { font-size: 1em; color: inherit; display: inline; margin: 0; }
+
+/* Novidades */
+.nova + .nova { border-top: 1px solid rgba(127,127,127,.25); margin-top: 16px; padding-top: 12px; }
+.nova ul { list-style: none; margin: 8px 0 0; padding: 0; display: grid; gap: 12px; }
+.nova li span { display: block; color: #64748B; margin-top: 2px; }
 </style>
   <link rel="manifest" href="manifest.json">
   <meta name="theme-color" content="#6D28D9">
@@ -1035,7 +1040,7 @@ async function lerUsuariosAsync_() {
     linha: i + 2, usuario: String(r[0] || '').trim().toLowerCase(), nome: String(r[1] || '').trim(),
     perfil: String(r[2] || '').trim().toUpperCase() === 'ADMIN' ? 'ADMIN' : 'OPERADOR',
     ativo: !/^(n|nao|não|false|0)$/i.test(String(r[3] || '').trim()),
-    hash: String(r[4] || ''), salt: String(r[5] || ''), ultimo: String(r[7] || '')
+    hash: String(r[4] || ''), salt: String(r[5] || ''), ultimo: String(r[7] || ''), criado: String(r[6] || ''), vista: String(r[8] || '')
   })).filter(u => u.usuario);
 }
 async function hashPin_(pin, salt) {
@@ -3635,6 +3640,57 @@ var Instalar = (function () {
 document.addEventListener('click', function (e) { if (e.target.closest('[data-a=instalar]')) Instalar.abrir(); });
 
 /* ==========================================================================
+ *  Aviso de novidades: o que mudou em cada versão.
+ *  A cada atualização, escreva aqui, em cima da lista, em palavras simples.
+ *  Cada pessoa vê uma vez; a última versão vista fica ao lado do nome dela,
+ *  na planilha da empresa. Quem entrou depois da mudança não vê o aviso.
+ *  Para ler de novo: Minha conta > Novidades. perfis: quem vê (sem isso, todos).
+ * ========================================================================== */
+const NOVIDADES = [
+  { versao: '4.2', data: '2026-12-30', itens: [
+    { t: 'Aviso de novidades', d: 'Quando o Confete mudar, você vê aqui o que mudou, uma vez só. Para ler de novo, toque no seu nome, no alto da tela, e em Novidades.' }
+  ] },
+  { versao: '4.1', data: '2026-12-29', itens: [
+    { t: 'Nome novo: Confete', d: 'O Aniversariantes agora se chama Confete, com ícone e link novos. Seus dados continuam os mesmos.' },
+    { t: 'Instalar no celular', d: 'O Confete vira um ícone na tela do celular. O botão fica em Minha conta.' },
+    { t: 'Assinatura dentro do app', d: 'Em Minha conta você vê até quando vale e pede a renovação.', perfis: ['ADMIN'] }
+  ] }
+];
+function numeroVersao_(v) { const p = String(v || '0').replace(/[^\d.]/g, '').split('.'); return Number(p[0]) * 1000 + Number(p[1] || 0); }
+/** vista: última versão que a pessoa viu ('' = nenhuma); criado: dia em que ela entrou na equipe (aaaa-mm-dd). */
+function novidadesPara_(perfil, vista, criado) {
+  return NOVIDADES.map(v => ({
+    versao: v.versao, data: v.data,
+    nova: vista ? numeroVersao_(v.versao) > numeroVersao_(vista) : !(criado && criado >= v.data),
+    itens: v.itens.filter(i => !i.perfis || i.perfis.includes(perfil))
+  })).filter(v => v.itens.length);
+}
+if (typeof module !== 'undefined') module.exports = { NOVIDADES, novidadesPara_ };
+
+function mostrarNovidades_(lista, aviso) {
+  abrirModal(aviso ? 'O app foi atualizado' : 'Novidades', lista.map(v =>
+    '<section class="nova"><p class="sub">Versão ' + esc(v.versao) + ' · ' + v.data.split('-').reverse().join('/') + '</p><ul>' +
+    v.itens.map(i => '<li><b>' + esc(i.t) + '</b><span>' + esc(i.d) + '</span></li>').join('') + '</ul></section>').join('') +
+    '<button class="btn btn-prim" id="novOk" style="width:100%;margin-top:18px">Entendi</button>');
+  $('#novOk').onclick = fecharModal;
+}
+/** Depois de entrar, com a tela livre. Se não der para anotar na planilha, anota neste aparelho. */
+async function avisarNovidades_() {
+  const eu = SESSAO.usuario, chave = 'nov_' + G.email + '_' + EMP.id;
+  if (!eu) return;
+  const u = (await lerUsuariosAsync_()).find(x => x.usuario === eu.usuario);
+  if (!u) return;
+  const d = parseData_(u.criado), atual = NOVIDADES[0].versao, vista = u.vista || LS.ler(chave) || '';
+  if (numeroVersao_(vista) >= numeroVersao_(atual)) return;
+  const l = novidadesPara_(eu.perfil, vista, d ? d.iso : '').filter(v => v.nova);
+  for (let n = 0; l.length && n < 40 && !$('#modal').hidden; n++) await new Promise(r => setTimeout(r, 700));
+  if (!SESSAO.ok || !$('#modal').hidden && l.length) return;      // fica para a próxima vez
+  if (l.length) mostrarNovidades_(l, true);
+  try { await gravarCelulas_([{ aba: ABA.USR, a1: 'I' + u.linha, valor: 'v' + atual }]); }
+  catch (e) { LS.gravar(chave, atual); }
+}
+
+/* ==========================================================================
  *  Confete (antigo Aniversariantes) – versão online: telas de entrada e adaptações.
  *  Carregado DEPOIS do Script.html (que é o mesmo da versão Apps Script).
  *  Aqui substituímos só o que muda: login (Google + PIN), cadastro da
@@ -4037,6 +4093,7 @@ async function entrou() {
   aplicarMarca(ESTADO.empresa);
   LS.gravar('marca', ESTADO.empresa);
   await iniciar();
+  setTimeout(() => { avisarNovidades_().catch(e => console.warn('novidades:', e.message)); }, 1500);
   // stories automáticos: prepara os cartões dos próximos dias em segundo plano
   setTimeout(() => { roboSincronizar_(false).catch(e => console.warn('robô:', e.message)); }, 5000);
   setTimeout(() => { roboRegistrarEmpresa_().catch(e => console.warn('robô:', e.message)); }, 2500);
@@ -4317,7 +4374,8 @@ minhaConta = function () {
   abrirModal('Minha conta',
     '<p><b>' + esc(EU.nome) + '</b> <span class="perfil">' + (EU.perfil === 'ADMIN' ? 'Administrador' : 'Operador') + '</span><br><span class="sub">' + esc(EU.usuario) + '</span></p>' +
     (EU.perfil === 'ADMIN' ? '<button class="btn btn-prim" id="mUsuarios" style="width:100%"><i class="fa-solid fa-users-gear"></i> Gerenciar equipe</button>' : '') +
-    '<button class="btn btn-sec" id="mLic" style="width:100%;margin-top:8px"><i class="fa-solid fa-key"></i> ' + esc(textoLicenca_()) + '</button>' + Instalar.botao() +
+    '<button class="btn btn-sec" id="mLic" style="width:100%;margin-top:8px"><i class="fa-solid fa-key"></i> ' + esc(textoLicenca_()) + '</button>' +
+    '<button class="btn btn-sec" id="mNovidades" style="width:100%;margin-top:8px"><i class="fa-solid fa-star"></i> Novidades</button>' + Instalar.botao() +
 
     '<h4 class="sec">Trocar PIN</h4>' +
     '<div class="grade2"><div><label>PIN atual</label>' + campoPin('mAtual', '••••') + '</div><div><label>Novo PIN</label>' + campoPin('mNova', '••••') + '</div></div>' +
@@ -4331,6 +4389,7 @@ minhaConta = function () {
   $('#mAjuda').onclick = e => { e.preventDefault(); abrirAjuda(); };
   if ($('#mUsuarios')) $('#mUsuarios').onclick = () => irParaAjustes('usuarios');
   $('#mLic').onclick = folhaLicenca;
+  $('#mNovidades').onclick = () => mostrarNovidades_(novidadesPara_(EU.perfil, '', ''), false);
   $('#mBloquear').onclick = sair;
   $('#mEmpresa').onclick = () => { fecharModal(); SESSAO.ok = false; LS.apagar('emp'); telaEmpresas(true); };
   $('#mSairGoogle').onclick = () => { fecharModal(); trocarContaGoogle(); };
