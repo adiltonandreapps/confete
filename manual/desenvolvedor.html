@@ -90,6 +90,7 @@
       <tr><td><b>Configuração do site</b></td><td><code>docs\config-loja.js</code>. A atualização mantém os seus valores</td></tr>
     </table>
     <p>As planilhas e pastas continuam com o nome "Aniversariantes", para nada se perder.</p>
+    <p><b>Cadastro repetido:</b> a regra fica no <code>Code.gs</code> (<code>conferirRepetido_</code>, <code>semRepetidos_</code>, <code>gruposRepetidos_</code>) e o <code>build-loja.js</code> copia para a versão online. Mesmo nome e dia/mês não entra; parecido volta com erro <code>PARECIDO:</code> e a tela reenvia com <code>confirmado</code>. Na versão da Câmara a gravação usa trava (<code>LockService</code>); na online, um salvamento de cada vez. O teste <code>testes/repetido.test.js</code> roda no PUBLICAR.</p>
   </section>
 
   <section class="passo" id="cloud">

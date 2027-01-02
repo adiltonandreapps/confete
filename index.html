@@ -261,6 +261,9 @@
   /* Ações em cada pessoa do cadastro */
   .linha-acoes { display: flex; gap: 6px; margin-top: 6px; flex-wrap: wrap; }
   .linha-acoes .btn { padding: 4px 10px; font-size: .72rem; }
+.rep-grupo{border:1px solid var(--borda,#e5e7eb);border-radius:14px;padding:8px;margin:10px 0;display:flex;flex-direction:column;gap:6px}
+.rep-item{display:flex;flex-direction:column;align-items:flex-start;gap:2px;text-align:left;border:1px solid var(--borda,#e5e7eb);background:#fff;border-radius:10px;padding:10px 12px;cursor:pointer;font:inherit}
+.rep-item span{font-size:13px;color:#6b7280}
 </style>
 
 <style>
@@ -501,6 +504,7 @@ body.modo-entrada main { max-width: none; padding: 0; }
       <div class="barra">
         <input type="search" id="busca" placeholder="🔍 Buscar por nome, cargo ou setor…">
         <button class="btn btn-prim" id="btnNovo"><i class="fa-solid fa-user-plus"></i> Novo aniversariante</button>
+        <button class="btn btn-sec" id="btnRepetidos" title="Procurar cadastros repetidos"><i class="fa-solid fa-clone"></i> Procurar repetidos</button>
       </div>
       <div id="resumoEquipe"></div>
       <div class="filtros" id="filtros">
@@ -772,6 +776,46 @@ function apiAtiva_(cfg) {
   if (cfg.API_PROVEDOR === 'EVOLUTION') return !!(cfg.API_URL && cfg.API_INSTANCIA && cfg.API_TOKEN);
   if (cfg.API_PROVEDOR === 'ZAPI') return !!(cfg.API_INSTANCIA && cfg.API_TOKEN);
   return false;
+}
+function chaveNomeAniv_(s) {
+  const fora = ['da', 'de', 'do', 'das', 'dos', 'e'];
+  return String(s || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z\s]/g, ' ')
+    .split(/\s+/).filter(w => w && fora.indexOf(w) === -1).join(' ');
+}
+function pontasAniv_(k) { const p = k.split(' '); return p.length > 1 ? p[0] + ' ' + p[p.length - 1] : k; }
+
+function foneAniv_(s) { let d = String(s || '').replace(/\D/g, ''); if (d.length > 11 && d.indexOf('55') === 0) d = d.slice(2); return d.length >= 10 ? d : ''; }
+
+function diaMesAniv_(iso) { const p = String(iso || '').split('-'); return p.length === 3 ? p[2] + '/' + p[1] : ''; }
+
+function conferirRepetido_(lista, d, atual, confirmado) {
+  const k = chaveNomeAniv_(d.nome), dm = diaMesAniv_(d.nascimento), fone = foneAniv_(d.whatsapp);
+  if (atual && chaveNomeAniv_(atual.nome) === k && atual.diaMes === dm && foneAniv_(atual.whatsapp) === fone) return;
+  const outros = lista.filter(f => !atual || f.id !== atual.id);
+  const inativo = f => f.ativo ? '' : ' O cadastro está desativado: ative o antigo em vez de criar outro.';
+  const igual = outros.find(f => chaveNomeAniv_(f.nome) === k && f.diaMes === dm);
+  if (igual) throw new Error('Já existe ' + igual.nome + ' com aniversário em ' + igual.diaMes + '.' + (inativo(igual) || ' Procure pelo nome na lista.'));
+  if (confirmado) return;
+  const p1 = outros.find(f => chaveNomeAniv_(f.nome) === k);
+  if (p1) throw new Error('PARECIDO:Já existe ' + p1.nome + ' com aniversário em ' + (p1.diaMes || 'outra data') + '. É a mesma pessoa com a data errada?' + inativo(p1));
+  const p2 = outros.find(f => f.diaMes === dm && pontasAniv_(chaveNomeAniv_(f.nome)) === pontasAniv_(k));
+  if (p2) throw new Error('PARECIDO:Já existe ' + p2.nome + ', que também faz aniversário em ' + dm + '. É a mesma pessoa?' + inativo(p2));
+  const p3 = fone && outros.find(f => f.diaMes === dm && foneAniv_(f.whatsapp) === fone);
+  if (p3) throw new Error('PARECIDO:' + p3.nome + ' tem o mesmo WhatsApp e faz aniversário no mesmo dia. É a mesma pessoa?' + inativo(p3));
+}
+function semRepetidos_(lista) {
+  const vistos = {};
+  return lista.filter(f => { const c = chaveNomeAniv_(f.nome) + '|' + f.diaMes; if (vistos[c]) return false; vistos[c] = true; return true; });
+}
+function gruposRepetidos_(lista) {
+  const g = {};
+  lista.forEach(f => {
+    [ 'n:' + chaveNomeAniv_(f.nome), foneAniv_(f.whatsapp) ? 'w:' + foneAniv_(f.whatsapp) + '|' + f.diaMes : '' ].filter(Boolean)
+      .forEach(c => { (g[c] = g[c] || []).push(f); });
+  });
+  const vistos = {};
+  return Object.keys(g).map(c => g[c]).filter(x => x.length > 1).filter(x => { const c = x.map(f => f.id).sort().join(','); if (vistos[c]) return false; vistos[c] = true; return true; })
+    .map(x => x.map(f => ({ id: f.id, nome: f.nome, diaMes: f.diaMes, whatsapp: f.whatsapp, ativo: f.ativo, cargo: f.cargo })));
 }
 function lerMensagens_() { return { PESSOAL: [], GRUPO: [] }; }
 
@@ -1213,7 +1257,7 @@ SERV.api_enviarTodosAgora = async function () {
   const cfg = await getConfigAsync_();
   if (!apiAtiva_(cfg)) return { resumo: 'API do WhatsApp não configurada. Nada foi enviado.' };
   const [funcs, log, modelos] = await Promise.all([lerFuncionariosAsync_(), logHojeAsync_(), lerMensagensAsync_()]);
-  const lista = funcs.filter(f => f.ativo && diasAte_(f) === 0);
+  const lista = semRepetidos_(funcs.filter(f => f.ativo && diasAte_(f) === 0));
   const linhas = [];
   for (const f of lista) {
     let img;
@@ -1236,12 +1280,19 @@ SERV.api_listarFuncionarios = async function () {
 
 SERV.api_foto = async function (t, id) { exigir_(); return (await baixarDataUrl_((await buscarFuncAsync_(id)).fotoId)) || null; };
 
-SERV.api_salvarFuncionario = async function (t, d, fotoDataUrl, fotoMini, removerFoto) {
+/* Um salvamento de cada vez neste aparelho: dois toques não criam dois cadastros. */
+let FILA_SALVAR = Promise.resolve();
+SERV.api_salvarFuncionario = function (...a) { const p = FILA_SALVAR.then(() => salvarFuncionario_(...a)); FILA_SALVAR = p.catch(() => { }); return p; };
+SERV.api_repetidos = async function () { exigir_(); return gruposRepetidos_(await lerFuncionariosAsync_()); };
+async function salvarFuncionario_(t, d, fotoDataUrl, fotoMini, removerFoto) {
   exigir_();
   if (!d.nome || !String(d.nome).trim()) throw new Error('Informe o nome.');
   if (!d.nascimento) throw new Error('Informe a data de nascimento.');
   const cfg = await getConfigAsync_();
-  const atual = d.id ? (await lerFuncionariosAsync_()).find(f => f.id === d.id) : null;
+  const todos = await lerFuncionariosAsync_();
+  const atual = d.id ? todos.find(f => f.id === d.id) : null;
+  if (d.id && !atual) throw new Error('Cadastro não encontrado. Atualize a tela.');
+  conferirRepetido_(todos, d, atual, !!d.confirmado);
   const id = atual ? atual.id : 'F' + Date.now().toString(36);
   let fotoId = atual ? atual.fotoId : '', mini = atual ? atual.fotoMini : '';
   if (removerFoto && fotoId) { await lixeira_(fotoId); fotoId = ''; mini = ''; }
@@ -1257,7 +1308,9 @@ SERV.api_salvarFuncionario = async function (t, d, fotoDataUrl, fotoMini, remove
     d.ativo === false ? 'NAO' : 'SIM', mini, normalizarSexo_(d.sexo), NOMES_MODELOS[d.modelo] ? d.modelo : ''];
   if (atual) await gravarLinha_(ABA.FUNC, atual.linha, linha); else await anexar_(ABA.FUNC, linha);
   return { ok: true, id: id };
-};
+}
+
+
 
 SERV.api_salvarFoto = async function (t, id, fotoDataUrl, fotoMini) {
   exigir_();
@@ -1699,7 +1752,7 @@ async function roboSincronizar_(forcar) {
     const [funcs, modelos] = await Promise.all([lerFuncionariosAsync_(), lerMensagensAsync_()]);
     const hoje0 = new Date(); hoje0.setHours(12, 0, 0, 0);
     const itens = [], cartoes = {};
-    for (const f of funcs.filter(x => x.ativo)) {
+    for (const f of semRepetidos_(funcs.filter(x => x.ativo))) {
       const dias = diasAte_(f);
       if (dias == null || dias < 0 || dias > ROBO_DIAS) continue;
       const quando = new Date(hoje0); quando.setDate(quando.getDate() + dias);
@@ -2268,6 +2321,7 @@ $('#btnEntrar').onclick = entrar;
 $('#loginSenha').addEventListener('keydown', e => { if (e.key === 'Enter') entrar(); });
 $('#loginUsuario').addEventListener('keydown', e => { if (e.key === 'Enter') $('#loginSenha').focus(); });
 $('#btnNovo').onclick = () => editarFuncionario(null);
+$('#btnRepetidos').onclick = e => ocupado(e.currentTarget, procurarRepetidos);
 $('#fabNovo').onclick = () => editarFuncionario(null);
 $('#busca').addEventListener('input', renderEquipe);
 $('#btnUsuario').onclick = minhaConta;
@@ -2984,6 +3038,7 @@ async function carregarEquipe() {
     '<li>Use <b>Editar</b> para alterar os dados ou a foto e <b>Excluir</b> para apagar o cadastro.</li>' +
     '<li>Toque em uma pessoa para <b>alterar</b> os dados ou a foto.</li>' +
     '<li>Use o <b>interruptor</b> à direita para <b>ativar/desativar</b> (quem está desativado não recebe mensagens, mas continua salvo).</li>' +
+    '<li><b>Procurar repetidos</b> mostra quem parece estar cadastrado duas vezes. O app também não deixa cadastrar a mesma pessoa de novo.</li>' +
     '<li><b>Completar cadastros</b> mostra, uma a uma, as pessoas que ainda estão sem foto, WhatsApp, cargo ou sexo (o sexo define as cores do cartão).</li></ul>');
   $('#listaEquipe').innerHTML = '<div class="carregando"><div class="spin"></div>Carregando colaboradores…</div>';
   try { EQUIPE = await run('api_listarFuncionarios'); renderEquipe(); }
@@ -3172,7 +3227,7 @@ function editarFuncionario(f, aposSalvar) {
     if (!validarForm(d)) return;
     ocupado(e.currentTarget, async () => {
       try {
-        await run('api_salvarFuncionario', d, foto.foto, foto.mini, foto.remover);
+        if (!(await salvarSemRepetir(d, foto))) return;
         toast(novo ? d.nome + ' foi cadastrado(a)!' : 'Alterações de ' + d.nome + ' salvas.', 'ok');
         fecharModal();
         if (aposSalvar) aposSalvar(); else { carregarEquipe(); recarregarDados(); }
@@ -3181,6 +3236,38 @@ function editarFuncionario(f, aposSalvar) {
   };
   if (!novo) $('#fExcluir').onclick = () => excluirFuncionario(f, $('#fExcluir'));
 
+}
+
+/**
+ * Salva o cadastro. Se o app achar alguém parecido, pergunta antes (retorna false se a pessoa
+ * preferir voltar e conferir). Mesmo nome e mesma data o servidor não deixa salvar.
+ */
+async function salvarSemRepetir(d, foto) {
+  try { await run('api_salvarFuncionario', d, foto.foto, foto.mini, foto.remover); return true; }
+  catch (er) {
+    const m = msgErro(er);
+    if (m.indexOf('PARECIDO:') !== 0) throw er;
+    if (!(await confirmar('Será a mesma pessoa?', m.slice(9), 'É outra pessoa, salvar'))) return false;
+    await run('api_salvarFuncionario', Object.assign({}, d, { confirmado: true }), foto.foto, foto.mini, foto.remover);
+    return true;
+  }
+}
+
+/** Mostra os cadastros que parecem ser da mesma pessoa, para conferir e excluir o que sobrar. */
+async function procurarRepetidos() {
+  const g = await run('api_repetidos');
+  abrirModal('Cadastros repetidos', g.length
+    ? '<p class="sub">Estes cadastros parecem ser da mesma pessoa. Toque em cada um para conferir e exclua o que sobrar. Quem tem o mesmo nome e a mesma data recebe a mensagem uma vez só.</p>' +
+      g.map(grupo => '<div class="rep-grupo">' + grupo.map(f => '<button class="rep-item" data-rep="' + esc(f.id) + '"><b>' + esc(f.nome) + '</b><span>🎂 ' + esc(f.diaMes || 'sem data') +
+        (f.whatsapp ? ' · ' + esc(f.whatsapp) : '') + (f.cargo ? ' · ' + esc(f.cargo) : '') + (f.ativo ? '' : ' · desativado') + '</span></button>').join('') + '</div>').join('') +
+      '<button class="btn btn-sec" id="repFechar" style="width:100%;margin-top:10px">Fechar</button>'
+    : '<div class="vazio"><i class="fa-solid fa-circle-check"></i><b>Nenhum cadastro repetido.</b></div><button class="btn btn-sec" id="repFechar" style="width:100%;margin-top:10px">Fechar</button>');
+  $('#repFechar').onclick = fecharModal;
+  document.querySelectorAll('[data-rep]').forEach(b => b.onclick = async () => {
+    if (!EQUIPE.length) EQUIPE = await run('api_listarFuncionarios');
+    const f = EQUIPE.find(x => x.id === b.dataset.rep);
+    if (f) editarFuncionario(f, () => { carregarEquipe(); recarregarDados(); });
+  });
 }
 
 /** Assistente: passa por cada cadastro incompleto, um de cada vez. */
@@ -3212,7 +3299,7 @@ function assistenteCompletar(ids) {
       if (!validarForm(d)) return;
       ocupado(e.currentTarget, async () => {
         try {
-          await run('api_salvarFuncionario', d, foto.foto, foto.mini, foto.remover);
+          if (!(await salvarSemRepetir(d, foto))) return;
           salvos++; toast(d.nome + ' salvo(a).', 'ok'); i++; passo();
         } catch (er) { toast(msgErro(er), 'erro'); }
       });
@@ -3647,6 +3734,11 @@ document.addEventListener('click', function (e) { if (e.target.closest('[data-a=
  *  Para ler de novo: Minha conta > Novidades. perfis: quem vê (sem isso, todos).
  * ========================================================================== */
 const NOVIDADES = [
+  { versao: '4.3', data: '2027-01-01', itens: [
+    { t: 'Sem cadastro repetido', d: 'O Confete não deixa cadastrar a mesma pessoa duas vezes. Se o nome ou o WhatsApp for parecido com o de alguém, ele pergunta antes de salvar.' },
+    { t: 'Procurar repetidos', d: 'Na tela Cadastro, o botão Procurar repetidos mostra os cadastros duplicados para você conferir e excluir o que sobrar.' },
+    { t: 'Uma mensagem só por pessoa', d: 'Se a mesma pessoa estiver cadastrada duas vezes, o cartão e a mensagem saem uma vez só.' }
+  ] },
   { versao: '4.2', data: '2026-12-30', itens: [
     { t: 'Aviso de novidades', d: 'Quando o Confete mudar, você vê aqui o que mudou, uma vez só. Para ler de novo, toque no seu nome, no alto da tela, e em Novidades.' }
   ] },
